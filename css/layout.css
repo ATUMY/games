@@ -1,0 +1,267 @@
+/* ==========================================================================
+   SUNFALL — css/layout.css
+   Общая компоновка, 3D Canvas, слои интерфейса, safe-area и адаптивность
+   ========================================================================== */
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Корневой контейнер приложения */
+#app.app-root {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-void);
+}
+
+/* Базовые полноэкранные слои */
+.screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.screen__safe-area {
+  width: 100%;
+  height: 100%;
+  padding:
+    max(var(--space-3), var(--safe-top))
+    max(var(--space-3), var(--safe-right))
+    max(var(--space-3), var(--safe-bottom))
+    max(var(--space-3), var(--safe-left));
+}
+
+/* Оверлейные экраны (пауза, настройки, инвентарь, задания, улучшения, финалы) */
+.screen--overlay {
+  z-index: var(--z-overlay);
+  background-color: var(--bg-overlay);
+  padding:
+    max(var(--space-3), var(--safe-top))
+    max(var(--space-3), var(--safe-right))
+    max(var(--space-3), var(--safe-bottom))
+    max(var(--space-3), var(--safe-left));
+}
+
+.screen--overlay > .screen__safe-area {
+  height: auto;
+  max-height: 100%;
+  margin: auto;
+}
+
+/* Игровая область */
+#game-container.game-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-void);
+}
+
+/* Место для будущего Three.js WebGL Canvas */
+#canvas-container.canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-canvas);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#canvas-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Слой игрового интерфейса поверх 3D-сцены */
+#game-ui.game-ui-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  padding:
+    max(var(--space-2), var(--safe-top))
+    max(var(--space-2), var(--safe-right))
+    max(var(--space-2), var(--safe-bottom))
+    max(var(--space-2), var(--safe-left));
+}
+
+/* Кликабельные элементы внутри #game-ui */
+#hud,
+#notification-container,
+#interaction-hint,
+#dialogue-container,
+#touch-controls,
+#desktop-controls {
+  pointer-events: none;
+}
+
+#hud button,
+#dialogue-container .dialogue-box,
+#touch-controls button,
+#touch-joystick-zone,
+#touch-camera-zone {
+  pointer-events: auto;
+}
+
+/* Расположение HUD на вертикальном экране (9:16 по умолчанию) */
+#hud.hud {
+  position: relative;
+  z-index: var(--z-hud);
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+/* Уведомления и игровые события */
+#notification-container.notification-layer {
+  position: fixed;
+  top: calc(max(var(--space-3), var(--safe-top)) + 188px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-notifications);
+  width: min(calc(100% - var(--space-4) * 2), 420px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Подсказка взаимодействия */
+#interaction-hint.interaction-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(var(--space-4), var(--safe-bottom)) + 168px);
+  transform: translateX(-50%);
+  z-index: var(--z-hint);
+  max-width: min(calc(100% - var(--space-4) * 2), 360px);
+}
+
+/* Диалоговые окна поверх игрового мира */
+#dialogue-container.dialogue-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialogue);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding:
+    max(var(--space-3), var(--safe-top))
+    max(var(--space-3), var(--safe-right))
+    max(var(--space-4), var(--safe-bottom))
+    max(var(--space-3), var(--safe-left));
+}
+
+#dialogue-container .dialogue-box {
+  width: 100%;
+  max-width: 520px;
+}
+
+/* --- Адаптация для очень компактных экранов (до 360px ширины) --- */
+@media (max-width: 360px) {
+  #game-ui.game-ui-layer {
+    padding:
+      max(var(--space-1), var(--safe-top))
+      max(var(--space-1), var(--safe-right))
+      max(var(--space-1), var(--safe-bottom))
+      max(var(--space-1), var(--safe-left));
+  }
+
+  .overlay-panel {
+    padding: var(--space-3);
+    gap: var(--space-3);
+  }
+}
+
+/* --- Адаптация для вытянутых дисплеев (соотношение сторон 9:19 / 9:20+) --- */
+@media (max-aspect-ratio: 9/17) and (orientation: portrait) {
+  #interaction-hint.interaction-hint {
+    bottom: calc(max(var(--space-5), var(--safe-bottom)) + 184px);
+  }
+}
+
+/* --- Горизонтальный режим (Landscape) на смартфонах и планшетах --- */
+@media (orientation: landscape) and (max-height: 600px) {
+  .screen--overlay {
+    padding:
+      max(var(--space-2), var(--safe-top))
+      max(var(--space-4), var(--safe-right))
+      max(var(--space-2), var(--safe-bottom))
+      max(var(--space-4), var(--safe-left));
+  }
+
+  .overlay-panel {
+    max-width: 600px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  #hud.hud {
+    max-width: 100%;
+  }
+
+  #notification-container.notification-layer {
+    top: max(var(--space-2), var(--safe-top));
+    left: auto;
+    right: max(var(--space-3), var(--safe-right));
+    transform: none;
+    width: min(320px, 42vw);
+  }
+
+  #interaction-hint.interaction-hint {
+    bottom: calc(max(var(--space-3), var(--safe-bottom)) + 76px);
+  }
+
+  #dialogue-container .dialogue-box {
+    max-width: 640px;
+  }
+}
+
+/* --- Планшеты и ПК-браузеры --- */
+@media (min-width: 768px) {
+  .overlay-panel {
+    max-width: 540px;
+    padding: var(--space-5);
+  }
+
+  #hud.hud {
+    max-width: 760px;
+  }
+
+  #interaction-hint.interaction-hint {
+    bottom: calc(max(var(--space-5), var(--safe-bottom)) + 96px);
+  }
+
+  #dialogue-container .dialogue-box {
+    max-width: 640px;
+  }
+}
+
+@media (min-width: 1024px) {
+  #hud.hud {
+    max-width: 960px;
+  }
+
+  #notification-container.notification-layer {
+    top: max(var(--space-4), var(--safe-top));
+    left: auto;
+    right: max(var(--space-4), var(--safe-right));
+    transform: none;
+    width: 340px;
+  }
+}

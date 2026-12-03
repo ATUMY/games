@@ -1,0 +1,215 @@
+/* ==========================================================================
+   SUNFALL — css/settings.css
+   Оформление меню настроек: списки, ползунки, переключатели и подписи
+   ========================================================================== */
+
+#settings-menu .overlay-panel {
+  max-width: 500px;
+}
+
+#settings-form.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: 58dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+/* Строка отдельной настройки с разделителем */
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.setting-row:last-child {
+  border-bottom: none;
+}
+
+.setting-row__label {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--line-normal);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* Выпадающие списки (Язык, Графика, Управление) */
+.setting-row__control {
+  flex: 0 1 200px;
+  min-width: 148px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-space);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.setting-row__control:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface);
+}
+
+.setting-row__control option {
+  background-color: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+/* Контейнер ползунка и числового значения */
+.setting-row__range-wrap {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 160px;
+}
+
+.setting-row__range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+
+/* Дорожка ползунка (WebKit) */
+.setting-row__range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-space);
+  border: 1px solid var(--border-default);
+}
+
+/* Бегунок ползунка (WebKit) */
+.setting-row__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-amber-bright);
+  border: 2px solid var(--bg-panel);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.setting-row__range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+/* Дорожка и бегунок (Firefox) */
+.setting-row__range::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-space);
+  border: 1px solid var(--border-default);
+}
+
+.setting-row__range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-amber-bright);
+  border: 2px solid var(--bg-panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.setting-row__output {
+  flex: 0 0 46px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-cyan-bright);
+}
+
+/* Переключатели (Инверсия камеры, Полноэкранный режим) */
+.setting-row--toggle {
+  flex-wrap: nowrap;
+}
+
+.setting-row__checkbox {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 50px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-space);
+  border: 1px solid var(--border-default);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.setting-row__checkbox::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--text-secondary);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.setting-row__checkbox:checked {
+  background-color: rgba(56, 189, 248, 0.24);
+  border-color: var(--accent-cyan);
+}
+
+.setting-row__checkbox:checked::after {
+  transform: translateX(22px);
+  background-color: var(--accent-cyan-bright);
+}
+
+/* Адаптация под узкие вертикальные экраны и длинные подписи RU/EN */
+@media (max-width: 400px) {
+  .setting-row:not(.setting-row--toggle) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .setting-row:not(.setting-row--toggle) .setting-row__label {
+    flex-basis: auto;
+  }
+
+  .setting-row__control,
+  .setting-row__range-wrap {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
+/* Горизонтальный режим на компактных устройствах */
+@media (orientation: landscape) and (max-height: 540px) {
+  #settings-form.settings-form {
+    max-height: 46dvh;
+  }
+}

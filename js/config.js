@@ -39,6 +39,76 @@ export const GRAPHICS_CONFIG = Object.freeze({
       antialias: true,
       particleScale: 1.3,
     }),
+    custom: Object.freeze({
+      pixelRatioMax: 1.5,
+      shadows: true,
+      antialias: true,
+      particleScale: 1.0,
+    }),
+  }),
+});
+
+export const ENGINE_CONFIG = Object.freeze({
+  threeVersion: '0.174.0',
+  camera: Object.freeze({
+    near: 0.1,
+    far: 4000,
+    fovByProfile: Object.freeze({
+      desktop: 65,
+      tablet: 68,
+      mobile: 72,
+    }),
+    minPitchRad: -Math.PI / 2 + 0.05,
+    maxPitchRad: Math.PI / 2 - 0.05,
+    initialPosition: Object.freeze({ x: 0, y: 1.7, z: 6 }),
+  }),
+  renderer: Object.freeze({
+    toneMappingExposure: 1.08,
+    mobilePixelRatioCap: 1.75,
+    softwarePixelRatioCap: 1.0,
+    shadowMapSizes: Object.freeze({
+      low: 512,
+      medium: 1024,
+      high: 2048,
+      ultra: 2048,
+      custom: 1024,
+    }),
+  }),
+  lighting: Object.freeze({
+    hemisphereSkyColor: 0x8fb8ff,
+    hemisphereGroundColor: 0x161b26,
+    hemisphereIntensity: 0.65,
+    sunColor: 0xffd7a3,
+    sunIntensity: 2.35,
+    sunPosition: Object.freeze({ x: 14, y: 18, z: 10 }),
+    rimColor: 0x4f8eff,
+    rimIntensity: 0.45,
+    rimPosition: Object.freeze({ x: -12, y: 6, z: -14 }),
+  }),
+  environment: Object.freeze({
+    spaceColor: 0x05070c,
+    fogColor: 0x080c15,
+    fogDensity: 0.0045,
+    starCountByQuality: Object.freeze({
+      low: 350,
+      medium: 750,
+      high: 1300,
+      ultra: 2000,
+      custom: 800,
+    }),
+    starFieldRadius: 900,
+  }),
+  performance: Object.freeze({
+    dynamicResolutionDefault: true,
+    minPixelRatioScale: 0.6,
+    maxPixelRatioScale: 1.0,
+    scaleStepDown: 0.1,
+    scaleStepUp: 0.05,
+    lowFpsThreshold: 40,
+    highFpsThreshold: 56,
+    warmupFrames: 60,
+    adjustCooldownMs: 4500,
+    sampleIntervalMs: 1000,
   }),
 });
 
@@ -112,6 +182,7 @@ export const DEBUG_CONFIG = Object.freeze({
 export const GAME_CONFIG = Object.freeze({
   meta: GAME_META,
   graphics: GRAPHICS_CONFIG,
+  engine: ENGINE_CONFIG,
   audio: AUDIO_CONFIG,
   input: INPUT_CONFIG,
   storage: STORAGE_CONFIG,

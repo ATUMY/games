@@ -32,6 +32,14 @@ export const EVENT_TYPES = Object.freeze({
   STORAGE_ERROR: 'storage:error',
   INPUT_ACTION: 'input:action',
   UI_SCREEN_CHANGED: 'ui:screenChanged',
+
+  // События 3D-движка
+  ENGINE_READY: 'engine:ready',
+  ENGINE_QUALITY_CHANGED: 'engine:qualityChanged',
+  ENGINE_RESIZED: 'engine:resized',
+  ENGINE_CONTEXT_LOST: 'engine:contextLost',
+  ENGINE_CONTEXT_RESTORED: 'engine:contextRestored',
+  PERFORMANCE_SAMPLE: 'engine:performanceSample',
 });
 
 /**

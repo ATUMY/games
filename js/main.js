@@ -5,6 +5,7 @@
 
 import { audio } from './audio.js';
 import { GAME_CONFIG } from './config.js';
+import { engine } from './engine/engine.js';
 import { EVENT_TYPES, eventBus } from './events.js';
 import { input } from './input.js';
 import { i18n } from './localization.js';
@@ -15,8 +16,6 @@ import { checkBrowserCapabilities } from './utils.js';
 
 let isInitialized = false;
 let isInitializing = false;
-let animationFrameId = null;
-let lastFrameTimestamp = 0;
 let tickHandler = null;
 const lifecycleCleanup = [];
 
@@ -46,6 +45,13 @@ function startGameSession(loadSaved = false) {
   ui.closeMainMenu();
   ui.showScreen('game');
   input.syncControlModeAttributes();
+
+  if (engine.isInitialized()) {
+    engine.resize(true);
+    engine.setPaused(false);
+    engine.start();
+  }
+
   eventBus.emit(EVENT_TYPES.GAME_START, { resumedFromSave: loadSaved });
 
   if (GAME_CONFIG.autosave.enabled) {
@@ -68,6 +74,10 @@ function pauseGameSession() {
   const meta = gameState.getSection('meta');
   if (!meta?.isRunning || meta.isPaused) return;
 
+  if (engine.isInitialized()) {
+    engine.setPaused(true);
+  }
+
   ui.openPauseMenu();
   input.resetAllInput();
   input.syncControlModeAttributes();
@@ -84,12 +94,21 @@ function resumeGameSession() {
 
   ui.closePauseMenu();
   input.syncControlModeAttributes();
+
+  if (engine.isInitialized()) {
+    engine.resize(true);
+    engine.setPaused(false);
+  }
+
   eventBus.emit(EVENT_TYPES.GAME_RESUME, {});
 }
 
 function returnToMainMenu() {
   storage.stopAutosave();
   input.resetAllInput();
+  if (engine.isInitialized()) {
+    engine.setPaused(true);
+  }
   gameState.setMeta({
     isRunning: false,
     isPaused: false,
@@ -105,6 +124,10 @@ function handleSettingUpdate(key, value) {
   if (key === 'language') {
     const appliedLang = i18n.setLanguage(value, { persist: true, updateDom: true });
     eventBus.emit(EVENT_TYPES.LANGUAGE_CHANGED, { language: appliedLang });
+  }
+
+  if (key === 'graphicsQuality' && engine.isInitialized()) {
+    engine.setQuality(value);
   }
 
   audio.applySettings(updatedSettings);
@@ -135,6 +158,9 @@ function handleUiAction(action, payload) {
       const defaults = createDefaultSettingsState();
       gameState.setSettings(defaults);
       i18n.setLanguage(defaults.language, { persist: true, updateDom: true });
+      if (engine.isInitialized()) {
+        engine.setQuality(defaults.graphicsQuality);
+      }
       audio.applySettings(defaults);
       input.applySettings(defaults);
       storage.saveSettings(defaults);
@@ -241,30 +267,20 @@ function handleInputAction(action, payload) {
   eventBus.emit(EVENT_TYPES.INPUT_ACTION, { action, payload });
 }
 
-function runFrameLoop(timestamp) {
+function onEngineFrame(deltaSeconds, engineContext) {
   if (!isInitialized) return;
-
-  if (lastFrameTimestamp === 0) {
-    lastFrameTimestamp = timestamp;
-  }
-
-  const rawDelta = (timestamp - lastFrameTimestamp) / 1000;
-  lastFrameTimestamp = timestamp;
-  const deltaSeconds = Math.min(Math.max(rawDelta, 0), GAME_CONFIG.loop.maxDeltaSeconds);
 
   const meta = gameState.getSection('meta');
   if (meta?.isRunning && !meta.isPaused && meta.currentScreen === 'game') {
     gameState.addPlayTime(deltaSeconds);
     if (typeof tickHandler === 'function') {
       try {
-        tickHandler(deltaSeconds, input.getInputSnapshot());
+        tickHandler(deltaSeconds, input.getInputSnapshot(), engineContext);
       } catch (error) {
         console.error('[SUNFALL:loop] Tick error:', error);
       }
     }
   }
-
-  animationFrameId = window.requestAnimationFrame(runFrameLoop);
 }
 
 function registerLifecycleHandlers() {
@@ -272,14 +288,19 @@ function registerLifecycleHandlers() {
     const meta = gameState.getSection('meta');
     if (document.hidden) {
       input.resetAllInput();
+      if (engine.isInitialized()) {
+        engine.setPaused(true);
+      }
       if (meta?.isRunning && !meta.isPaused && GAME_CONFIG.loop.pauseOnTabHidden) {
         pauseGameSession();
       } else if (meta?.isRunning && GAME_CONFIG.autosave.saveOnVisibilityHide) {
         storage.saveGame(gameState.getState(), { manual: false });
       }
     } else {
-      lastFrameTimestamp = 0;
       input.syncControlModeAttributes();
+      if (engine.isInitialized() && meta?.isRunning && !meta.isPaused && meta.currentScreen === 'game') {
+        engine.setPaused(false);
+      }
     }
   };
 
@@ -355,7 +376,25 @@ export async function bootstrap() {
     audio.init(mergedSettings);
     ui.updateLoadingProgress(75, 'loading.status.init', 'loading');
 
-    // 6. Инициализация системы ввода
+    // 6. Инициализация 3D-движка Three.js
+    if (capabilities.webgl) {
+      try {
+        engine.init({
+          container: '#canvas-container',
+          settings: mergedSettings,
+          showTestRig: true,
+        });
+        engine.setFrameCallback(onEngineFrame);
+        engine.setPaused(true);
+      } catch (engineError) {
+        console.error('[SUNFALL] 3D Engine initialization warning:', engineError);
+      }
+    } else {
+      console.warn('[SUNFALL] WebGL is unavailable in this browser.');
+    }
+    ui.updateLoadingProgress(85, 'loading.status.init', 'loading');
+
+    // 7. Инициализация системы ввода
     input.init({
       settings: mergedSettings,
       isGameplayActive: () => {
@@ -363,9 +402,9 @@ export async function bootstrap() {
         return Boolean(meta?.isRunning && !meta.isPaused && meta.currentScreen === 'game');
       },
     });
-    ui.updateLoadingProgress(90, 'loading.status.init', 'loading');
+    ui.updateLoadingProgress(92, 'loading.status.init', 'loading');
 
-    // 7. Связывание обработчиков интерфейса, ввода и жизненного цикла вкладки
+    // 8. Связывание обработчиков интерфейса, ввода и жизненного цикла вкладки
     lifecycleCleanup.push(ui.onAction(handleUiAction));
     lifecycleCleanup.push(input.onAction(handleInputAction));
     registerLifecycleHandlers();
@@ -373,12 +412,9 @@ export async function bootstrap() {
     isInitialized = true;
     isInitializing = false;
 
-    // 8. Завершение инициализации и переход в главное меню
+    // 9. Завершение инициализации и переход в главное меню
     ui.updateLoadingProgress(100, 'loading.status.ready', 'complete');
     ui.openMainMenu(storage.hasSave());
-
-    // 9. Подготовка цикла обновления (без запуска игровой сцены)
-    animationFrameId = window.requestAnimationFrame(runFrameLoop);
 
     return { ok: true, capabilities };
   } catch (error) {
@@ -390,14 +426,13 @@ export async function bootstrap() {
 }
 
 export function shutdown() {
-  if (animationFrameId !== null) {
-    window.cancelAnimationFrame(animationFrameId);
-    animationFrameId = null;
-  }
   storage.stopAutosave();
   while (lifecycleCleanup.length > 0) {
     const dispose = lifecycleCleanup.pop();
     dispose();
+  }
+  if (engine.isInitialized()) {
+    engine.dispose();
   }
   input.destroy();
   audio.destroy();

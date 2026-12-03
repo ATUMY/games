@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ru" data-lang="ru" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+
+    <title data-i18n="meta.title">SUNFALL</title>
+    <meta
+      name="description"
+      content="Браузерная 3D-игра SUNFALL о выживании, охлаждении систем и исследовании в условиях экстремальной солнечной активности."
+      data-i18n-content="meta.description"
+    />
+    <meta property="og:title" content="SUNFALL" />
+    <meta
+      property="og:description"
+      content="Браузерная 3D-игра SUNFALL о выживании, охлаждении систем и исследовании в условиях экстремальной солнечной активности."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Мобильная адаптация, портретная ориентация (9:16) и полноэкранный режим -->
+    <meta name="theme-color" content="#090b10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="SUNFALL" />
+    <meta name="screen-orientation" content="portrait" />
+    <meta name="x5-orientation" content="portrait" />
+    <meta name="format-detection" content="telephone=no, email=no, address=no" />
+
+    <!-- =======================================================================
+         АРХИТЕКТУРНЫЕ СЛОТЫ ДЛЯ БУДУЩЕГО ПОДКЛЮЧЕНИЯ СТИЛЕЙ И ВНЕШНИХ SDK
+         ======================================================================= -->
+    <!-- Слот для будущих таблиц стилей (CSS):
+         - reset / base / safe-area / portrait 9:16 layout
+         - theme tokens / HUD / touch-controls / menus
+         Пример: <link rel="stylesheet" href="./src/styles/main.css" /> -->
+
+    <!-- Слот для будущего importmap (Three.js и ES-модули):
+         Пример:
+         <script type="importmap">
+           {
+             "imports": {
+               "three": "./vendor/three/three.module.js"
+             }
+           }
+         </script> -->
+
+    <!-- Слот для будущего подключения CrazyGames SDK (при необходимости):
+         Пример: <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script> -->
+  </head>
+
+  <body
+    class="sunfall-body"
+    data-orientation="portrait"
+    data-aspect-ratio="9:16"
+    data-user-select="none"
+    data-context-menu="disabled"
+    data-touch-action="none"
+  >
+    <!-- =======================================================================
+         КОРНЕВОЙ КОНТЕЙНЕР ПРИЛОЖЕНИЯ
+         data-screen отражает активный экран (loading, main-menu, game, pause, etc.)
+         data-control-mode отражает активную схему управления (auto, touch, desktop)
+         data-safe-area указывает на необходимость учёта notch и системных панелей
+         ======================================================================= -->
+    <div
+      id="app"
+      class="app-root"
+      data-screen="loading"
+      data-orientation="portrait"
+      data-aspect-ratio="9:16"
+      data-safe-area="true"
+      data-control-mode="auto"
+      data-fullscreen="false"
+      data-storage-key="sunfall_save_v1"
+    >
+      <!-- =====================================================================
+           1. ЭКРАН ЗАГРУЗКИ
+           ===================================================================== -->
+      <section
+        id="loading-screen"
+        class="screen screen--loading"
+        role="region"
+        aria-labelledby="loading-title"
+        aria-busy="true"
+      >
+        <div class="screen__safe-area loading-layout">
+          <header class="loading-header">
+            <h1 id="loading-title" class="game-logo" data-i18n="app.title">SUNFALL</h1>
+            <p id="loading-subtitle" class="game-tagline" data-i18n="app.subtitle">
+              Орбитальная миссия выживания
+            </p>
+          </header>
+
+          <div class="loading-progress-group">
+            <p
+              id="loading-status-text"
+              class="loading-status"
+              role="status"
+              aria-live="polite"
+              data-i18n="loading.status.init"
+            >
+              Инициализация систем...
+            </p>
+            <div
+              id="loading-progress-bar"
+              class="progress-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-labelledby="loading-status-text"
+            >
+              <div id="loading-progress-fill" class="progress-bar__fill"></div>
+            </div>
+            <span id="loading-progress-value" class="loading-percent">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           2. ГЛАВНОЕ МЕНЮ
+           ===================================================================== -->
+      <section
+        id="main-menu"
+        class="screen screen--menu"
+        aria-labelledby="main-menu-title"
+        hidden
+      >
+        <div class="screen__safe-area menu-layout">
+          <header class="menu-header">
+            <h1 id="main-menu-title" class="game-logo" data-i18n="app.title">SUNFALL</h1>
+            <p id="main-menu-subtitle" class="game-tagline" data-i18n="app.subtitle">
+              Орбитальная миссия выживания
+            </p>
+          </header>
+
+          <nav
+            id="main-menu-nav"
+            class="menu-nav"
+            aria-label="Главное меню"
+            data-i18n-aria-label="menu.main.aria"
+          >
+            <button
+              type="button"
+              id="btn-continue-game"
+              class="menu-btn menu-btn--primary"
+              data-action="continue-game"
+              data-i18n="menu.main.continue"
+              hidden
+            >
+              Продолжить
+            </button>
+            <button
+              type="button"
+              id="btn-new-game"
+              class="menu-btn menu-btn--primary"
+              data-action="new-game"
+              data-i18n="menu.main.newGame"
+            >
+              Новая игра
+            </button>
+            <button
+              type="button"
+              id="btn-main-settings"
+              class="menu-btn"
+              data-action="open-settings"
+              data-i18n="menu.main.settings"
+            >
+              Настройки
+            </button>
+          </nav>
+
+          <footer class="menu-footer">
+            <span id="game-version" class="game-version" data-version="0.1.0">v0.1.0</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           3. ИГРОВАЯ ОБЛАСТЬ (3D СЦЕНА + ИГРОВОЙ ИНТЕРФЕЙС)
+           ===================================================================== -->
+      <main id="game-container" class="game-container" hidden>
+        <!-- Контейнер для будущего Three.js WebGLRenderer Canvas -->
+        <div
+          id="canvas-container"
+          class="canvas-layer"
+          role="application"
+          aria-label="Трёхмерная игровая сцена SUNFALL"
+          data-i18n-aria-label="a11y.canvas"
+        ></div>
+
+        <!-- Слой игрового интерфейса поверх 3D-сцены -->
+        <div id="game-ui" class="game-ui-layer">
+          <!-- -----------------------------------------------------------------
+               3.1. ИГРОВОЙ HUD
+               ----------------------------------------------------------------- -->
+          <header
+            id="hud"
+            class="hud"
+            aria-label="Игровые показатели"
+            data-i18n-aria-label="hud.aria"
+          >
+            <!-- Верхняя строка: солнечная активность, деньги, быстрые кнопки меню -->
+            <div id="hud-top-bar" class="hud__row hud__row--top">
+              <div
+                id="hud-solar-activity"
+                class="hud-card hud-card--solar"
+                data-solar-level="normal"
+              >
+                <span class="hud-card__label" data-i18n="hud.solarActivity">
+                  Солнечная активность
+                </span>
+                <span id="hud-solar-state" class="hud-card__value" data-i18n="hud.solarCalm">
+                  Стабильно
+                </span>
+                <span id="hud-solar-timer" class="hud-card__subvalue">--:--</span>
+              </div>
+
+              <div id="hud-money" class="hud-card hud-card--money">
+                <span class="hud-card__label" data-i18n="hud.money">Баланс</span>
+                <span id="hud-money-value" class="hud-card__value">0</span>
+              </div>
+
+              <div id="hud-quick-actions" class="hud-actions">
+                <button
+                  type="button"
+                  id="hud-btn-missions"
+                  class="hud-action-btn"
+                  data-action="open-missions"
+                  data-i18n="hud.btn.missions"
+                  data-i18n-aria-label="hud.btn.missionsAria"
+                  aria-label="Задания"
+                >
+                  Задания
+                </button>
+                <button
+                  type="button"
+                  id="hud-btn-inventory"
+                  class="hud-action-btn"
+                  data-action="open-inventory"
+                  data-i18n="hud.btn.inventory"
+                  data-i18n-aria-label="hud.btn.inventoryAria"
+                  aria-label="Инвентарь"
+                >
+                  Инвентарь
+                </button>
+                <button
+                  type="button"
+                  id="hud-btn-upgrades"
+                  class="hud-action-btn"
+                  data-action="open-upgrades"
+                  data-i18n="hud.btn.upgrades"
+                  data-i18n-aria-label="hud.btn.upgradesAria"
+                  aria-label="Улучшения"
+                >
+                  Улучшения
+                </button>
+              </div>
+            </div>
+
+            <!-- Блок температур (скафандр, посадочный модуль, орбитальная база) -->
+            <div id="hud-temperatures" class="hud__row hud__row--temps">
+              <div id="hud-suit-temp" class="hud-stat hud-stat--temp" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.suitTemp">Скафандр</span>
+                <span id="hud-suit-temp-value" class="hud-stat__value">-- °C</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-suit-temp-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+
+              <div id="hud-lander-temp" class="hud-stat hud-stat--temp" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.landerTemp">Модуль</span>
+                <span id="hud-lander-temp-value" class="hud-stat__value">-- °C</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-lander-temp-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+
+              <div id="hud-orbit-temp" class="hud-stat hud-stat--temp" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.orbitTemp">База</span>
+                <span id="hud-orbit-temp-value" class="hud-stat__value">-- °C</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-orbit-temp-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Блок ресурсов и состояния корабля (вода, топливо, энергия, прочность) -->
+            <div id="hud-resources" class="hud__row hud__row--resources">
+              <div id="hud-water" class="hud-stat hud-stat--resource" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.water">Вода</span>
+                <span id="hud-water-value" class="hud-stat__value">0%</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-water-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+
+              <div id="hud-fuel" class="hud-stat hud-stat--resource" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.fuel">Топливо</span>
+                <span id="hud-fuel-value" class="hud-stat__value">0%</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-fuel-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+
+              <div id="hud-energy" class="hud-stat hud-stat--resource" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.energy">Энергия</span>
+                <span id="hud-energy-value" class="hud-stat__value">0%</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-energy-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+
+              <div id="hud-ship-hull" class="hud-stat hud-stat--hull" data-status="normal">
+                <span class="hud-stat__label" data-i18n="hud.shipHull">Корабль</span>
+                <span id="hud-ship-hull-value" class="hud-stat__value">100%</span>
+                <div class="hud-stat__meter" aria-hidden="true">
+                  <div id="hud-ship-hull-bar" class="hud-stat__fill"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Текущее задание -->
+            <div id="hud-current-mission" class="hud-mission" aria-live="polite">
+              <span class="hud-mission__label" data-i18n="hud.currentMission">
+                Текущее задание
+              </span>
+              <strong id="hud-mission-title" class="hud-mission__title" data-i18n="hud.missionNone">
+                Нет активных заданий
+              </strong>
+              <span id="hud-mission-objective" class="hud-mission__objective"></span>
+              <span id="hud-mission-progress" class="hud-mission__progress"></span>
+            </div>
+          </header>
+
+          <!-- -----------------------------------------------------------------
+               3.2. УВЕДОМЛЕНИЯ И ИГРОВЫЕ СОБЫТИЯ
+               ----------------------------------------------------------------- -->
+          <aside
+            id="notification-container"
+            class="notification-layer"
+            role="status"
+            aria-live="polite"
+            aria-atomic="false"
+            aria-label="Уведомления"
+            data-i18n-aria-label="notifications.aria"
+          ></aside>
+
+          <!-- -----------------------------------------------------------------
+               3.3. ПОДСКАЗКА ВЗАИМОДЕЙСТВИЯ
+               ----------------------------------------------------------------- -->
+          <div
+            id="interaction-hint"
+            class="interaction-hint"
+            role="status"
+            aria-live="polite"
+            hidden
+          >
+            <kbd id="interaction-hint-key" class="interaction-hint__key">E</kbd>
+            <span
+              id="interaction-hint-text"
+              class="interaction-hint__text"
+              data-i18n="interaction.prompt"
+            >
+              Взаимодействовать
+            </span>
+            <span id="interaction-hint-target" class="interaction-hint__target"></span>
+          </div>
+
+          <!-- -----------------------------------------------------------------
+               3.4. ДИАЛОГИ И СЮЖЕТНЫЕ СООБЩЕНИЯ
+               ----------------------------------------------------------------- -->
+          <section
+            id="dialogue-container"
+            class="dialogue-layer"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="dialogue-speaker"
+            aria-describedby="dialogue-text"
+            hidden
+          >
+            <div class="dialogue-box">
+              <header class="dialogue-box__header">
+                <span id="dialogue-speaker" class="dialogue-box__speaker"></span>
+                <button
+                  type="button"
+                  id="dialogue-btn-skip"
+                  class="dialogue-box__skip"
+                  data-action="dialogue-skip"
+                  data-i18n="dialogue.skip"
+                >
+                  Пропустить
+                </button>
+              </header>
+              <p id="dialogue-text" class="dialogue-box__text"></p>
+              <div id="dialogue-choices" class="dialogue-box__choices"></div>
+              <footer class="dialogue-box__footer">
+                <button
+                  type="button"
+                  id="dialogue-btn-continue"
+                  class="dialogue-box__continue"
+                  data-action="dialogue-continue"
+                  data-i18n="dialogue.continue"
+                >
+                  Далее
+                </button>
+              </footer>
+            </div>
+          </section>
+
+          <!-- -----------------------------------------------------------------
+               3.5. МОБИЛЬНОЕ СЕНСОРНОЕ УПРАВЛЕНИЕ
+               ----------------------------------------------------------------- -->
+          <div
+            id="touch-controls"
+            class="touch-controls"
+            aria-label="Мобильное управление"
+            data-i18n-aria-label="controls.touch.aria"
+            hidden
+          >
+            <!-- Верхняя кнопка паузы для мобильного экрана -->
+            <button
+              type="button"
+              id="touch-btn-pause"
+              class="touch-btn touch-btn--pause"
+              data-action="pause"
+              data-i18n="controls.touch.pause"
+              data-i18n-aria-label="controls.touch.pauseAria"
+              aria-label="Пауза"
+            >
+              Пауза
+            </button>
+
+            <!-- Левая зона: виртуальный джойстик движения -->
+            <div
+              id="touch-joystick-zone"
+              class="touch-zone touch-zone--joystick"
+              role="group"
+              aria-label="Виртуальный джойстик движения"
+              data-i18n-aria-label="controls.touch.joystickAria"
+            >
+              <div id="touch-joystick-base" class="joystick-base">
+                <div id="touch-joystick-stick" class="joystick-stick"></div>
+              </div>
+            </div>
+
+            <!-- Правая зона: сенсорная область управления камерой -->
+            <div
+              id="touch-camera-zone"
+              class="touch-zone touch-zone--camera"
+              aria-label="Область управления камерой"
+              data-i18n-aria-label="controls.touch.cameraAria"
+            ></div>
+
+            <!-- Правый кластер кнопок действий -->
+            <div id="touch-action-buttons" class="touch-actions">
+              <button
+                type="button"
+                id="touch-btn-water-cannon"
+                class="touch-btn touch-btn--primary"
+                data-action="water-cannon"
+                data-i18n="controls.touch.waterCannon"
+              >
+                Водяная пушка
+              </button>
+
+              <button
+                type="button"
+                id="touch-btn-interact"
+                class="touch-btn touch-btn--interact"
+                data-action="interact"
+                data-i18n="controls.touch.interact"
+              >
+                Взаимодействие
+              </button>
+
+              <button
+                type="button"
+                id="touch-btn-object-interact"
+                class="touch-btn touch-btn--object"
+                data-action="object-interact"
+                data-i18n="controls.touch.objectInteract"
+              >
+                Объект
+              </button>
+
+              <button
+                type="button"
+                id="touch-btn-switch-equipment"
+                class="touch-btn touch-btn--equipment"
+                data-action="switch-equipment"
+                data-i18n="controls.touch.switchEquipment"
+              >
+                Снаряжение
+              </button>
+            </div>
+          </div>
+
+          <!-- -----------------------------------------------------------------
+               3.6. ПОДГОТОВКА УПРАВЛЕНИЯ ДЛЯ ПК
+               ----------------------------------------------------------------- -->
+          <div
+            id="desktop-controls"
+            class="desktop-controls"
+            aria-label="Управление на ПК"
+            data-i18n-aria-label="controls.desktop.aria"
+            hidden
+          >
+            <div id="desktop-crosshair" class="crosshair" aria-hidden="true"></div>
+
+            <div
+              id="desktop-pointer-lock-hint"
+              class="pointer-lock-hint"
+              role="status"
+              data-i18n="controls.desktop.lockPointer"
+              hidden
+            >
+              Нажмите на экран для управления камерой
+            </div>
+
+            <ul id="desktop-key-hints" class="desktop-key-hints">
+              <li class="key-hint" data-bind="move">
+                <kbd>WASD</kbd>
+                <span data-i18n="controls.desktop.move">Движение</span>
+              </li>
+              <li class="key-hint" data-bind="water-cannon">
+                <kbd>LMB</kbd>
+                <span data-i18n="controls.desktop.waterCannon">Водяная пушка</span>
+              </li>
+              <li class="key-hint" data-bind="interact">
+                <kbd>E</kbd>
+                <span data-i18n="controls.desktop.interact">Взаимодействие</span>
+              </li>
+              <li class="key-hint" data-bind="object-interact">
+                <kbd>F</kbd>
+                <span data-i18n="controls.desktop.objectInteract">Объект</span>
+              </li>
+              <li class="key-hint" data-bind="switch-equipment">
+                <kbd>Q</kbd>
+                <span data-i18n="controls.desktop.switchEquipment">Снаряжение</span>
+              </li>
+              <li class="key-hint" data-bind="inventory">
+                <kbd>I</kbd>
+                <span data-i18n="controls.desktop.inventory">Инвентарь</span>
+              </li>
+              <li class="key-hint" data-bind="missions">
+                <kbd>J</kbd>
+                <span data-i18n="controls.desktop.missions">Задания</span>
+              </li>
+              <li class="key-hint" data-bind="pause">
+                <kbd>Esc</kbd>
+                <span data-i18n="controls.desktop.pause">Пауза</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </main>
+
+      <!-- =====================================================================
+           4. МЕНЮ ПАУЗЫ
+           ===================================================================== -->
+      <section
+        id="pause-menu"
+        class="screen screen--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pause-menu-title"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <h2 id="pause-menu-title" class="overlay-panel__title" data-i18n="menu.pause.title">
+            Пауза
+          </h2>
+
+          <nav
+            id="pause-menu-nav"
+            class="menu-nav"
+            aria-label="Меню паузы"
+            data-i18n-aria-label="menu.pause.aria"
+          >
+            <button
+              type="button"
+              id="btn-pause-resume"
+              class="menu-btn menu-btn--primary"
+              data-action="resume-game"
+              data-i18n="menu.pause.resume"
+            >
+              Продолжить
+            </button>
+            <button
+              type="button"
+              id="btn-pause-missions"
+              class="menu-btn"
+              data-action="open-missions"
+              data-i18n="menu.pause.missions"
+            >
+              Задания
+            </button>
+            <button
+              type="button"
+              id="btn-pause-inventory"
+              class="menu-btn"
+              data-action="open-inventory"
+              data-i18n="menu.pause.inventory"
+            >
+              Инвентарь
+            </button>
+            <button
+              type="button"
+              id="btn-pause-upgrades"
+              class="menu-btn"
+              data-action="open-upgrades"
+              data-i18n="menu.pause.upgrades"
+            >
+              Улучшения
+            </button>
+            <button
+              type="button"
+              id="btn-pause-settings"
+              class="menu-btn"
+              data-action="open-settings"
+              data-i18n="menu.pause.settings"
+            >
+              Настройки
+            </button>
+            <button
+              type="button"
+              id="btn-pause-save"
+              class="menu-btn"
+              data-action="save-game"
+              data-i18n="menu.pause.save"
+            >
+              Сохранить игру
+            </button>
+            <button
+              type="button"
+              id="btn-pause-main-menu"
+              class="menu-btn menu-btn--danger"
+              data-action="return-main-menu"
+              data-i18n="menu.pause.mainMenu"
+            >
+              Главное меню
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           5. МЕНЮ НАСТРОЕК
+           ===================================================================== -->
+      <section
+        id="settings-menu"
+        class="screen screen--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-menu-title"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <header class="overlay-panel__header">
+            <h2
+              id="settings-menu-title"
+              class="overlay-panel__title"
+              data-i18n="menu.settings.title"
+            >
+              Настройки
+            </h2>
+          </header>
+
+          <form id="settings-form" class="settings-form" autocomplete="off">
+            <!-- Язык -->
+            <div class="setting-row">
+              <label for="setting-language" class="setting-row__label" data-i18n="menu.settings.language">
+                Язык
+              </label>
+              <select id="setting-language" name="language" class="setting-row__control">
+                <option value="ru">Русский</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+
+            <!-- Качество графики -->
+            <div class="setting-row">
+              <label
+                for="setting-graphics-quality"
+                class="setting-row__label"
+                data-i18n="menu.settings.graphics"
+              >
+                Качество графики
+              </label>
+              <select
+                id="setting-graphics-quality"
+                name="graphicsQuality"
+                class="setting-row__control"
+              >
+                <option value="low" data-i18n="menu.settings.graphics.low">Низкое</option>
+                <option value="medium" data-i18n="menu.settings.graphics.medium">Среднее</option>
+                <option value="high" data-i18n="menu.settings.graphics.high">Высокое</option>
+                <option value="ultra" data-i18n="menu.settings.graphics.ultra">Ультра</option>
+              </select>
+            </div>
+
+            <!-- Громкость звука -->
+            <div class="setting-row">
+              <label
+                for="setting-sfx-volume"
+                class="setting-row__label"
+                data-i18n="menu.settings.sfxVolume"
+              >
+                Громкость звука
+              </label>
+              <div class="setting-row__range-wrap">
+                <input
+                  type="range"
+                  id="setting-sfx-volume"
+                  name="sfxVolume"
+                  class="setting-row__range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="80"
+                />
+                <output
+                  id="setting-sfx-volume-value"
+                  for="setting-sfx-volume"
+                  class="setting-row__output"
+                >
+                  80%
+                </output>
+              </div>
+            </div>
+
+            <!-- Громкость музыки -->
+            <div class="setting-row">
+              <label
+                for="setting-music-volume"
+                class="setting-row__label"
+                data-i18n="menu.settings.musicVolume"
+              >
+                Громкость музыки
+              </label>
+              <div class="setting-row__range-wrap">
+                <input
+                  type="range"
+                  id="setting-music-volume"
+                  name="musicVolume"
+                  class="setting-row__range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="60"
+                />
+                <output
+                  id="setting-music-volume-value"
+                  for="setting-music-volume"
+                  class="setting-row__output"
+                >
+                  60%
+                </output>
+              </div>
+            </div>
+
+            <!-- Чувствительность камеры -->
+            <div class="setting-row">
+              <label
+                for="setting-camera-sensitivity"
+                class="setting-row__label"
+                data-i18n="menu.settings.cameraSensitivity"
+              >
+                Чувствительность камеры
+              </label>
+              <div class="setting-row__range-wrap">
+                <input
+                  type="range"
+                  id="setting-camera-sensitivity"
+                  name="cameraSensitivity"
+                  class="setting-row__range"
+                  min="0.1"
+                  max="3.0"
+                  step="0.1"
+                  value="1.0"
+                />
+                <output
+                  id="setting-camera-sensitivity-value"
+                  for="setting-camera-sensitivity"
+                  class="setting-row__output"
+                >
+                  1.0
+                </output>
+              </div>
+            </div>
+
+            <!-- Инверсия камеры -->
+            <div class="setting-row setting-row--toggle">
+              <label
+                for="setting-camera-invert"
+                class="setting-row__label"
+                data-i18n="menu.settings.cameraInvert"
+              >
+                Инверсия камеры
+              </label>
+              <input
+                type="checkbox"
+                id="setting-camera-invert"
+                name="cameraInvert"
+                class="setting-row__checkbox"
+                role="switch"
+              />
+            </div>
+
+            <!-- Полноэкранный режим -->
+            <div class="setting-row setting-row--toggle">
+              <label
+                for="setting-fullscreen"
+                class="setting-row__label"
+                data-i18n="menu.settings.fullscreen"
+              >
+                Полноэкранный режим
+              </label>
+              <input
+                type="checkbox"
+                id="setting-fullscreen"
+                name="fullscreen"
+                class="setting-row__checkbox"
+                role="switch"
+              />
+            </div>
+
+            <!-- Выбор управления -->
+            <div class="setting-row">
+              <label
+                for="setting-control-scheme"
+                class="setting-row__label"
+                data-i18n="menu.settings.controlScheme"
+              >
+                Управление
+              </label>
+              <select
+                id="setting-control-scheme"
+                name="controlScheme"
+                class="setting-row__control"
+              >
+                <option value="auto" data-i18n="menu.settings.controlScheme.auto">Авто</option>
+                <option value="touch" data-i18n="menu.settings.controlScheme.touch">
+                  Сенсорное
+                </option>
+                <option value="desktop" data-i18n="menu.settings.controlScheme.desktop">
+                  Клавиатура и мышь
+                </option>
+              </select>
+            </div>
+          </form>
+
+          <footer class="overlay-panel__footer">
+            <button
+              type="button"
+              id="btn-settings-reset"
+              class="menu-btn"
+              data-action="reset-settings"
+              data-i18n="menu.settings.reset"
+            >
+              Сбросить
+            </button>
+            <button
+              type="button"
+              id="btn-settings-back"
+              class="menu-btn menu-btn--primary"
+              data-action="close-settings"
+              data-i18n="menu.settings.back"
+            >
+              Назад
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           6. МЕНЮ УЛУЧШЕНИЙ
+           ===================================================================== -->
+      <section
+        id="upgrade-menu"
+        class="screen screen--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upgrade-menu-title"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <header class="overlay-panel__header">
+            <h2
+              id="upgrade-menu-title"
+              class="overlay-panel__title"
+              data-i18n="menu.upgrades.title"
+            >
+              Улучшения
+            </h2>
+            <span id="upgrade-menu-balance" class="overlay-panel__meta">0</span>
+          </header>
+
+          <div
+            id="upgrade-categories"
+            class="panel-tabs"
+            role="tablist"
+            aria-label="Категории улучшений"
+            data-i18n-aria-label="menu.upgrades.categoriesAria"
+          >
+            <button
+              type="button"
+              id="upgrade-tab-suit"
+              class="panel-tab"
+              role="tab"
+              aria-selected="true"
+              data-category="suit"
+              data-i18n="menu.upgrades.category.suit"
+            >
+              Скафандр
+            </button>
+            <button
+              type="button"
+              id="upgrade-tab-cannon"
+              class="panel-tab"
+              role="tab"
+              aria-selected="false"
+              data-category="cannon"
+              data-i18n="menu.upgrades.category.cannon"
+            >
+              Водяная пушка
+            </button>
+            <button
+              type="button"
+              id="upgrade-tab-lander"
+              class="panel-tab"
+              role="tab"
+              aria-selected="false"
+              data-category="lander"
+              data-i18n="menu.upgrades.category.lander"
+            >
+              Посадочный модуль
+            </button>
+            <button
+              type="button"
+              id="upgrade-tab-ship"
+              class="panel-tab"
+              role="tab"
+              aria-selected="false"
+              data-category="ship"
+              data-i18n="menu.upgrades.category.ship"
+            >
+              Корабль
+            </button>
+          </div>
+
+          <div id="upgrade-list" class="panel-list" role="tabpanel">
+            <p id="upgrade-empty-state" class="panel-empty" data-i18n="menu.upgrades.empty">
+              Улучшения пока недоступны
+            </p>
+          </div>
+
+          <footer class="overlay-panel__footer">
+            <button
+              type="button"
+              id="btn-upgrades-close"
+              class="menu-btn menu-btn--primary"
+              data-action="close-upgrades"
+              data-i18n="menu.upgrades.close"
+            >
+              Закрыть
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           7. МЕНЮ ЗАДАНИЙ И ЦЕЛЕЙ
+           ===================================================================== -->
+      <section
+        id="mission-menu"
+        class="screen screen--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mission-menu-title"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <header class="overlay-panel__header">
+            <h2
+              id="mission-menu-title"
+              class="overlay-panel__title"
+              data-i18n="menu.missions.title"
+            >
+              Задания
+            </h2>
+          </header>
+
+          <div
+            id="mission-tabs"
+            class="panel-tabs"
+            role="tablist"
+            aria-label="Фильтр заданий"
+            data-i18n-aria-label="menu.missions.tabsAria"
+          >
+            <button
+              type="button"
+              id="mission-tab-active"
+              class="panel-tab"
+              role="tab"
+              aria-selected="true"
+              data-filter="active"
+              data-i18n="menu.missions.active"
+            >
+              Активные
+            </button>
+            <button
+              type="button"
+              id="mission-tab-completed"
+              class="panel-tab"
+              role="tab"
+              aria-selected="false"
+              data-filter="completed"
+              data-i18n="menu.missions.completed"
+            >
+              Завершённые
+            </button>
+          </div>
+
+          <div id="mission-list" class="panel-list" role="tabpanel">
+            <p id="mission-empty-state" class="panel-empty" data-i18n="menu.missions.empty">
+              Список заданий пуст
+            </p>
+          </div>
+
+          <footer class="overlay-panel__footer">
+            <button
+              type="button"
+              id="btn-missions-close"
+              class="menu-btn menu-btn--primary"
+              data-action="close-missions"
+              data-i18n="menu.missions.close"
+            >
+              Закрыть
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           8. МЕНЮ ИНВЕНТАРЯ И РЕСУРСОВ
+           ===================================================================== -->
+      <section
+        id="inventory-menu"
+        class="screen screen--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inventory-menu-title"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <header class="overlay-panel__header">
+            <h2
+              id="inventory-menu-title"
+              class="overlay-panel__title"
+              data-i18n="menu.inventory.title"
+            >
+              Инвентарь
+            </h2>
+            <span id="inventory-capacity" class="overlay-panel__meta">
+              <span data-i18n="menu.inventory.capacity">Вместимость</span>:
+              <span id="inventory-capacity-value">0 / 0</span>
+            </span>
+          </header>
+
+          <div id="inventory-grid" class="inventory-grid" role="list">
+            <p id="inventory-empty-state" class="panel-empty" data-i18n="menu.inventory.empty">
+              Инвентарь пуст
+            </p>
+          </div>
+
+          <div id="inventory-item-details" class="item-details" hidden>
+            <h3 id="inventory-detail-name" class="item-details__name"></h3>
+            <p id="inventory-detail-desc" class="item-details__desc"></p>
+            <div id="inventory-detail-actions" class="item-details__actions"></div>
+          </div>
+
+          <footer class="overlay-panel__footer">
+            <button
+              type="button"
+              id="btn-inventory-close"
+              class="menu-btn menu-btn--primary"
+              data-action="close-inventory"
+              data-i18n="menu.inventory.close"
+            >
+              Закрыть
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           9. ЭКРАН ЗАВЕРШЕНИЯ ИГРЫ / ПРОВАЛА
+           ===================================================================== -->
+      <section
+        id="game-over-screen"
+        class="screen screen--overlay"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="game-over-title"
+        aria-describedby="game-over-reason"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <h2 id="game-over-title" class="overlay-panel__title" data-i18n="screen.gameOver.title">
+            Миссия провалена
+          </h2>
+          <p
+            id="game-over-reason"
+            class="overlay-panel__message"
+            data-i18n="screen.gameOver.reasonDefault"
+          >
+            Критическое повреждение систем жизнеобеспечения.
+          </p>
+          <div id="game-over-stats" class="screen-summary"></div>
+
+          <nav class="menu-nav" aria-label="Действия после провала">
+            <button
+              type="button"
+              id="btn-game-over-retry"
+              class="menu-btn menu-btn--primary"
+              data-action="retry-game"
+              data-i18n="screen.gameOver.retry"
+            >
+              Попробовать снова
+            </button>
+            <button
+              type="button"
+              id="btn-game-over-main-menu"
+              class="menu-btn"
+              data-action="return-main-menu"
+              data-i18n="screen.gameOver.mainMenu"
+            >
+              Главное меню
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           10. ЭКРАН КОНЦОВКИ ИГРЫ
+           ===================================================================== -->
+      <section
+        id="ending-screen"
+        class="screen screen--overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ending-title"
+        aria-describedby="ending-summary"
+        hidden
+      >
+        <div class="screen__safe-area overlay-panel">
+          <h2 id="ending-title" class="overlay-panel__title" data-i18n="screen.ending.title">
+            Миссия завершена
+          </h2>
+          <h3 id="ending-branch-title" class="overlay-panel__subtitle"></h3>
+          <p
+            id="ending-summary"
+            class="overlay-panel__message"
+            data-i18n="screen.ending.summaryDefault"
+          >
+            Итоги экспедиции сформированы.
+          </p>
+          <div id="ending-stats" class="screen-summary"></div>
+
+          <nav class="menu-nav" aria-label="Действия после концовки">
+            <button
+              type="button"
+              id="btn-ending-new-game"
+              class="menu-btn menu-btn--primary"
+              data-action="new-game"
+              data-i18n="screen.ending.newGame"
+            >
+              Начать заново
+            </button>
+            <button
+              type="button"
+              id="btn-ending-main-menu"
+              class="menu-btn"
+              data-action="return-main-menu"
+              data-i18n="screen.ending.mainMenu"
+            >
+              Главное меню
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           ШАБЛОНЫ (HTML5 <template>) ДЛЯ ДИНАМИЧЕСКИХ ЭЛЕМЕНТОВ БУДУЩИХ СИСТЕМ
+           ===================================================================== -->
+      <template id="tpl-notification-item">
+        <div class="notification-item" data-severity="info">
+          <strong class="notification-item__title"></strong>
+          <p class="notification-item__message"></p>
+        </div>
+      </template>
+
+      <template id="tpl-dialogue-choice">
+        <button type="button" class="dialogue-choice-btn"></button>
+      </template>
+
+      <template id="tpl-upgrade-item">
+        <article class="upgrade-card">
+          <header class="upgrade-card__header">
+            <h3 class="upgrade-card__title"></h3>
+            <span class="upgrade-card__level"></span>
+          </header>
+          <p class="upgrade-card__desc"></p>
+          <footer class="upgrade-card__footer">
+            <span class="upgrade-card__cost"></span>
+            <button type="button" class="upgrade-card__buy-btn" data-i18n="upgrade.buy">
+              Улучшить
+            </button>
+          </footer>
+        </article>
+      </template>
+
+      <template id="tpl-mission-item">
+        <article class="mission-card" data-status="active">
+          <header class="mission-card__header">
+            <h3 class="mission-card__title"></h3>
+            <span class="mission-card__state"></span>
+          </header>
+          <p class="mission-card__desc"></p>
+          <span class="mission-card__progress"></span>
+        </article>
+      </template>
+
+      <template id="tpl-inventory-item">
+        <button type="button" class="inventory-slot" role="listitem">
+          <span class="inventory-slot__name"></span>
+          <span class="inventory-slot__qty"></span>
+        </button>
+      </template>
+    </div>
+
+    <!-- =======================================================================
+         СЛОТ ДЛЯ БУДУЩЕЙ ТОЧКИ ВХОДА ПРИЛОЖЕНИЯ (JavaScript ES Modules)
+         Пример: <script type="module" src="./src/main.js"></script>
+         ======================================================================= -->
+  </body>
+</html>
